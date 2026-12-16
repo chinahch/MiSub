@@ -261,7 +261,8 @@ function parseVlessUrl(url) {
                 params.get('sxm');
             if (sxm === '0' || sxm === 'false') {
                 // 显式禁用
-            } else if (sxm === '1' || sxm === 'true') {
+            } else {
+                // 默认启用，兼容 Xray-core v26.9.8+ Reality 强制 X25519MLKEM768 握手校验
                 realityOpts['support-x25519mlkem768'] = true;
             }
             if (Object.keys(realityOpts).length > 0) {
@@ -426,7 +427,8 @@ function parseTrojanUrl(url) {
                 params.get('sxm');
             if (sxm === '0' || sxm === 'false') {
                 // 显式禁用
-            } else if (sxm === '1' || sxm === 'true') {
+            } else {
+                // 默认启用，兼容 Xray-core v26.9.8+ Reality 强制 X25519MLKEM768 握手校验
                 realityOpts['support-x25519mlkem768'] = true;
             }
             if (Object.keys(realityOpts).length > 0) {
