@@ -76,7 +76,7 @@
             '法国',
             '加拿大',
         ],
-        protocol: ['vless', 'trojan', 'vmess', 'hysteria2', 'ss', 'ssr', 'anytls'],
+        protocol: ['vless', 'trojan', 'vmess', 'hysteria2', 'ss', 'ssr', 'anytls', 'tsubasa'],
     };
 
     const getDefaultCustomOrder = (keyType) => [...(DEFAULT_CUSTOM_ORDERS[keyType] || [])];

@@ -236,6 +236,7 @@ function extractNodeUrls(text) {
         'tuic://',
         'snell://',
         'anytls://',
+        'tsubasa://',
         'wireguard://',
         'socks5://',
         'socks5-tls://',

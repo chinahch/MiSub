@@ -1301,6 +1301,128 @@ function parseAnytlsUrl(url) {
 }
 
 /**
+ * 将 Tsubasa (Yamabiko / Mihomo Alpha) URL 转换为 Clash 代理对象
+ * 格式: tsubasa://<password>@<host>:<port>?<query>#<name>
+ * @param {string} url - Tsubasa URL
+ * @returns {Object|null} Clash 代理对象
+ */
+function parseTsubasaUrl(url) {
+    try {
+        const body = url.substring('tsubasa://'.length);
+        let password = '';
+        let serverPart = '';
+        const atIndex = body.indexOf('@');
+        if (atIndex !== -1) {
+            password = body.substring(0, atIndex);
+            try {
+                password = decodeURIComponent(password);
+            } catch {}
+            serverPart = body.substring(atIndex + 1);
+        } else {
+            serverPart = body;
+        }
+
+        const queryIndex = serverPart.indexOf('?');
+        const hashIndex = serverPart.indexOf('#');
+        let hostPortStr = serverPart;
+        if (queryIndex !== -1 && (hashIndex === -1 || queryIndex < hashIndex)) {
+            hostPortStr = serverPart.substring(0, queryIndex);
+        } else if (hashIndex !== -1) {
+            hostPortStr = serverPart.substring(0, hashIndex);
+        }
+
+        const { server, port } = parseHostPort(hostPortStr);
+        const cleanServer = String(server || '')
+            .trim()
+            .replace(/^\[|\]$/g, '');
+        if (!cleanServer || !password) return null;
+
+        const hasExplicitPort = hostPortStr.startsWith('[')
+            ? hostPortStr.includes(']:')
+            : hostPortStr.includes(':');
+        const parsedPort =
+            hasExplicitPort && Number.isInteger(port) && port >= 1 && port <= 65535 ? port : 15300;
+        const params = parseQueryParams(url);
+        const name = extractName(url);
+
+        const proxy = {
+            name: name || `Tsubasa-${cleanServer}`,
+            type: 'tsubasa',
+            server: cleanServer,
+            port: parsedPort,
+            password,
+            udp: true,
+        };
+
+        const look = (params.get('look') || '').trim().toLowerCase();
+        const sni = (params.get('sni') || params.get('look-name') || '').trim();
+        const obfs = (params.get('obfs') || '').trim().toLowerCase();
+        const obfsPrefix = (params.get('obfs-prefix') || '').trim();
+
+        if (look === 'quic' || (!look && !obfs && sni)) {
+            proxy.look = 'quic';
+            if (sni) proxy['look-name'] = sni;
+        } else if (obfs && obfs !== '0' && obfs !== 'false') {
+            proxy.obfs = true;
+            proxy['obfs-prefix'] = obfsPrefix || (obfs === 'true' || obfs === '1' ? 'tls' : obfs);
+        } else if (look) {
+            proxy.look = look;
+            if (sni) proxy['look-name'] = sni;
+        }
+
+        const fecParam = (params.get('fec') || '').trim().toLowerCase();
+        proxy.fec = fecParam !== '0' && fecParam !== 'false';
+
+        const harqParam = (params.get('harq') || '').trim().toLowerCase();
+        proxy.harq = harqParam !== '0' && harqParam !== 'false';
+
+        const fecTargetRaw = (params.get('fec-target') || '').trim();
+        if (fecTargetRaw !== '') {
+            const fecTarget = Number(fecTargetRaw);
+            if (Number.isFinite(fecTarget) && fecTarget > 0 && fecTarget < 1) {
+                proxy['fec-target'] = fecTarget;
+            }
+        }
+
+        const pathsRaw = (params.get('paths') || '').trim();
+        if (pathsRaw !== '') {
+            const paths = Number.parseInt(pathsRaw, 10);
+            if (Number.isInteger(paths) && paths >= 1 && paths <= 16) {
+                proxy.paths = paths;
+            }
+        }
+
+        const hop = (params.get('hop') || '').trim();
+        if (hop && /^\d+(?:ms|s|m|h)$/.test(hop)) {
+            proxy.hop = hop;
+        }
+
+        let maxRate = (params.get('max-rate') || '').trim();
+        if (/^\d+$/.test(maxRate) && Number(maxRate) > 0) {
+            maxRate += 'M';
+        }
+        if (maxRate && /^\d+(?:\.\d+)?[kKmMgG]$/.test(maxRate)) {
+            proxy['max-rate'] = maxRate;
+        }
+
+        const windowVal = (params.get('window') || '').trim().toLowerCase();
+        if (windowVal === 'auto' || windowVal === 'none' || /^\d+-\d+$/.test(windowVal)) {
+            proxy.window = windowVal;
+        }
+
+        const dp = (params.get('dp') || '').trim();
+        if (dp) {
+            proxy['dialer-proxy'] = dp;
+        }
+
+        return proxy;
+    } catch (e) {
+        console.error('解析 Tsubasa URL 失败:', e);
+        return null;
+    }
+}
+
+/**
  * 将 HTTPS URL 转换为 Clash 代理对象
  * @param {string} url - HTTPS URL
  * @returns {Object|null} Clash 代理对象
@@ -1602,6 +1724,8 @@ export function urlToClashProxy(url) {
         return parseWireguardUrl(url);
     } else if (lowerUrl.startsWith('anytls://')) {
         return parseAnytlsUrl(url);
+    } else if (lowerUrl.startsWith('tsubasa://')) {
+        return parseTsubasaUrl(url);
     } else if (lowerUrl.startsWith('https://')) {
         return parseHttpsUrl(url);
     } else if (lowerUrl.startsWith('http://')) {
@@ -1634,9 +1758,14 @@ export function urlsToClashProxies(urls, options = {}) {
 
             if (options.enableUdp !== undefined) {
                 const type = (proxy.type || '').toLowerCase();
-                const isNativeUdp = ['hysteria2', 'hy2', 'tuic', 'hysteria', 'wireguard'].includes(
-                    type
-                );
+                const isNativeUdp = [
+                    'hysteria2',
+                    'hy2',
+                    'tuic',
+                    'hysteria',
+                    'wireguard',
+                    'tsubasa',
+                ].includes(type);
 
                 if (options.enableUdp) {
                     proxy.udp = true;

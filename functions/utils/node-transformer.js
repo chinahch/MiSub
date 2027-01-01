@@ -36,7 +36,7 @@ const DEFAULT_SORT_KEYS = [
     {
         key: 'protocol',
         order: 'asc',
-        customOrder: ['vless', 'trojan', 'vmess', 'hysteria2', 'ss', 'ssr', 'anytls'],
+        customOrder: ['vless', 'trojan', 'vmess', 'hysteria2', 'ss', 'ssr', 'anytls', 'tsubasa'],
     },
     { key: 'name', order: 'asc' },
 ];
@@ -680,7 +680,7 @@ export function makeComparator(sortCfg) {
                     '加拿大',
                 ];
             } else if (k?.key === 'protocol') {
-                orderList = ['vless', 'trojan', 'vmess', 'hysteria2', 'ss', 'ssr', 'anytls'];
+                orderList = ['vless', 'trojan', 'vmess', 'hysteria2', 'ss', 'ssr', 'anytls', 'tsubasa'];
             }
         }
         if (!Array.isArray(orderList)) return null;

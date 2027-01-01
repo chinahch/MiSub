@@ -23,6 +23,7 @@ export const NODE_PROTOCOLS = {
     HY: 'hy',
     TUIC: 'tuic',
     ANYTLS: 'anytls',
+    TSUBASA: 'tsubasa',
     SOCKS5: 'socks5',
 };
 

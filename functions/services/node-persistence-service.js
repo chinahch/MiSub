@@ -43,6 +43,7 @@ const REAL_PROXY_PROTOCOLS = [
     'hy2://',
     'tuic://',
     'anytls://',
+    'tsubasa://',
     'socks5://',
     'socks://',
     'naive+https://',

@@ -6,6 +6,7 @@ export const PROTOCOL_GROUP_PATTERNS = [
     { name: 'Shadowsocks 节点', pattern: /\b(?:ss|shadowsocks)\b/i },
     { name: 'TUIC 节点', pattern: /\btuic\b/i },
     { name: 'AnyTLS 节点', pattern: /\banytls\b/i },
+    { name: 'Tsubasa 节点', pattern: /\btsubasa\b/i },
     { name: 'WireGuard 节点', pattern: /\bwireguard\b/i },
 ];
 

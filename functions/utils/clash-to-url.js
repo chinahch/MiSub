@@ -378,6 +378,56 @@ export function convertClashProxyToUrl(proxy) {
             return `anytls://${encodeURIComponent(password)}@${uriServer}:${port}${query}#${encodeURIComponent(name)}`;
         }
 
+        if (type === 'tsubasa') {
+            const rawPassword = String(proxy.password || '');
+            const encodedPassword = rawPassword.includes(':')
+                ? rawPassword.split(':', 2).map(encodeURIComponent).join(':')
+                : encodeURIComponent(rawPassword);
+            const safePort = Number.isInteger(Number(port)) ? Number(port) : 15300;
+            const params = [];
+
+            const look = proxy.look !== undefined ? String(proxy.look).trim().toLowerCase() : '';
+            const lookName =
+                proxy['look-name'] !== undefined
+                    ? String(proxy['look-name']).trim()
+                    : proxy.sni !== undefined
+                      ? String(proxy.sni).trim()
+                      : '';
+            const obfsEnabled = proxy.obfs === true || proxy.obfs === 'true' || proxy.obfs === 1;
+            const obfsPrefix =
+                proxy['obfs-prefix'] !== undefined ? String(proxy['obfs-prefix']).trim() : '';
+
+            if (look === 'quic') {
+                params.push('look=quic');
+                if (lookName) params.push(`sni=${encodeURIComponent(lookName)}`);
+            } else if (obfsEnabled) {
+                params.push(`obfs=${encodeURIComponent(obfsPrefix || 'tls')}`);
+            } else if (look) {
+                params.push(`look=${encodeURIComponent(look)}`);
+                if (lookName) params.push(`sni=${encodeURIComponent(lookName)}`);
+            } else if (lookName) {
+                params.push(`sni=${encodeURIComponent(lookName)}`);
+            }
+
+            if (proxy.fec === false) params.push('fec=0');
+            if (proxy.harq === false) params.push('harq=0');
+            if (proxy['fec-target'] !== undefined && proxy['fec-target'] !== null && proxy['fec-target'] !== '') {
+                params.push(`fec-target=${encodeURIComponent(String(proxy['fec-target']))}`);
+            }
+            if (proxy.paths !== undefined && proxy.paths !== null && proxy.paths !== '') {
+                params.push(`paths=${encodeURIComponent(String(proxy.paths))}`);
+            }
+            if (proxy.hop) params.push(`hop=${encodeURIComponent(String(proxy.hop))}`);
+            if (proxy['max-rate'])
+                params.push(`max-rate=${encodeURIComponent(String(proxy['max-rate']))}`);
+            if (proxy.window) params.push(`window=${encodeURIComponent(String(proxy.window))}`);
+            if (proxy['dialer-proxy'])
+                params.push(`dp=${encodeURIComponent(String(proxy['dialer-proxy']))}`);
+
+            const query = params.length > 0 ? `?${params.join('&')}` : '';
+            return `tsubasa://${encodedPassword}@${uriServer}:${safePort}${query}#${encodeURIComponent(name)}`;
+        }
+
         if (type === 'tuic') {
             const uuid = proxy.uuid || '';
             const password = proxy.password || proxy.token || '';

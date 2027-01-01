@@ -189,7 +189,7 @@ export async function handleCronTrigger(env) {
     const TIMEOUT = CRON_REFRESH_TIMEOUT_MS;
 
     const nodeRegex =
-        /^(ss|ssr|vmess|vless|trojan|hysteria2?|hy|hy2|tuic|anytls|socks5|socks):\/\//gm;
+        /^(ss|ssr|vmess|vless|trojan|hysteria2?|hy|hy2|tuic|anytls|tsubasa|socks5|socks):\/\//gm;
     let changesMade = false;
     let updatedCount = 0;
     let failedCount = 0;
